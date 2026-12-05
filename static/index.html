@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Media & File Converter</title>
+  <link rel="icon" href="/static/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/static/favicon-32.png" sizes="32x32">
+  <link rel="icon" type="image/png" href="/static/favicon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: rgba(22, 28, 45, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-primary: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --accent-success: #10b981;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 840px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    .title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      padding: 0.35rem 0.9rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent-success);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent-success);
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Drop Zone */
+    .dropzone {
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-primary);
+      background: rgba(59, 130, 246, 0.05);
+      box-shadow: 0 0 25px var(--accent-glow);
+    }
+
+    .dropzone svg {
+      width: 48px;
+      height: 48px;
+      stroke: #60a5fa;
+      margin-bottom: 0.75rem;
+    }
+
+    .dropzone h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .dropzone p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* Config panel after file select */
+    .config-panel {
+      display: none;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .file-details {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      padding: 0.85rem 1.2rem;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .file-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .target-selector-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    select {
+      flex: 1;
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    select:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    /* Advanced Audio & Trimming Section */
+    .advanced-settings {
+      display: none;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .adv-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #93c5fd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .trim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .trim-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .trim-box label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .trim-box input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    .trim-box input[type="text"] {
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bitrate Knobs */
+    .bitrate-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .bitrate-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .bitrate-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      padding: 0.4rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .bitrate-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .bitrate-pill.active {
+      background: var(--accent-primary);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .btn-convert {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border: none;
+      padding: 0.85rem 1.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-convert:hover {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+    }
+
+    /* Option Toggles */
+    .options-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      margin-bottom: 1.25rem;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .options-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .options-row input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      background: #111827;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .options-row input[type="checkbox"]:checked {
+      background: var(--accent-primary);
+      border-color: #60a5fa;
+    }
+
+    .options-row input[type="checkbox"]:checked::after {
+      content: '';
+      position: absolute;
+      width: 4px;
+      height: 9px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      top: 1px;
+    }
+
+    .options-row label {
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex: 1;
+    }
+
+    .options-row .opt-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    /* Jobs Queue */
+    .jobs-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .job-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      backdrop-filter: blur(16px);
+      position: relative;
+      overflow: hidden;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .job-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .job-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .status-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .status-converting {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .status-paused {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .status-completed {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-error {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    /* Progress bar */
+    .progress-container {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 9999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      border-radius: 9999px;
+      transition: width 0.25s ease-out;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .job-card.paused .progress-fill {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Stats Line */
+    .job-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      align-items: center;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .stat-val {
+      color: #e2e8f0;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .job-actions {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: flex-end;
+      margin-top: 0.25rem;
+    }
+
+    .btn-action {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s;
+    }
+
+    .btn-action:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-action.btn-pause {
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-action.btn-resume {
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-action.btn-cancel {
+      color: #f87171;
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      text-decoration: none;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+      transition: all 0.2s;
+    }
+
+    .btn-download:hover {
+      background: linear-gradient(135deg, #34d399, #10b981);
+      transform: translateY(-1px);
+    }
+
+    /* Add-from-URL row */
+    .url-import {
+      margin-top: 1.25rem;
+    }
+
+    .url-import-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.85rem;
+    }
+
+    .url-import-divider::before, .url-import-divider::after {
+      content: '';
+      flex: 1;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .url-import-row {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .url-import-row input[type="text"] {
+      flex: 1;
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      min-width: 0;
+    }
+
+    .url-import-row input[type="text"]:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .btn-url {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.15rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-url:hover:not(:disabled) {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      transform: translateY(-1px);
+    }
+
+    .btn-url:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .url-import-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.6rem;
+    }
+
+    /* Open-from-Mac row */
+    .btn-mac {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      padding: 0.75rem 1.15rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.2s;
+    }
+
+    .btn-mac:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Mac file browser modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 17, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 1rem;
+    }
+
+    .modal-panel {
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 560px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .modal-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .browse-roots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding: 0.85rem 1.25rem 0;
+    }
+
+    .browse-root {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .browse-root:hover {
+      background: rgba(59, 130, 246, 0.22);
+    }
+
+    .browse-pathbar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .browse-pathbar code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      color: #93c5fd;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-up {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      padding: 0.3rem 0.65rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-up:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .btn-up:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .browse-list {
+      overflow-y: auto;
+      padding: 0.25rem 0.75rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .browse-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.6rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      border: none;
+      background: none;
+      text-align: left;
+      width: 100%;
+    }
+
+    .browse-row:hover {
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .browse-row .browse-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .browse-row .browse-size {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .browse-empty {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      padding: 1rem 0.6rem;
+    }
+
+    .network-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 1.5rem;
+    }
+
+    .network-badge code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      color: #93c5fd;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    @media (max-width: 600px) {
+      .trim-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-pill">
+        <span class="pulse-dot"></span>
+        100% Offline • Apple Silicon Metal Accelerated
+      </div>
+      <h1>Local Media Converter</h1>
+      <p>No file size limits. No cloud uploads. Instant local conversion across your Tailnet.</p>
+    </header>
+
+    <div class="card">
+      <div class="dropzone" id="dropzone">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+        <h3 id="dropzoneTitle">Drag & Drop files here, or click to browse</h3>
+        <p id="dropzoneSubtitle">Supports Video, Audio, Images, and Documents — you can also drop a link</p>
+        <input type="file" id="fileInput">
+      </div>
+
+      <div class="url-import">
+        <div class="url-import-divider"><span>or add from a link</span></div>
+        <div class="url-import-row">
+          <input type="text" id="urlInput" placeholder="Paste a link to a file — https://example.com/photo.jpg" spellcheck="false" autocomplete="off">
+          <button type="button" class="btn-url" id="urlAddBtn">🔗 Add from URL</button>
+        </div>
+        <p class="url-import-hint">The converter downloads the file itself, so there's no need to save it first. Dragging a link from another tab onto the drop zone works too.</p>
+      </div>
+
+      <div class="url-import">
+        <div class="url-import-divider"><span>or open a file on this Mac</span></div>
+        <button type="button" class="btn-mac" id="macOpenBtn">📂 Open from Mac…</button>
+        <p class="url-import-hint">Pick a file straight from this Mac and the finished conversion is saved back into the same folder, next to the original — no download step at all.</p>
+      </div>
+
+      <div class="config-panel" id="configPanel">
+        <div class="file-details">
+          <div class="file-info">
+            <span class="file-badge" id="categoryBadge">Video</span>
+            <span id="selectedFileName" style="font-weight: 600; font-size: 0.95rem;">example.mov</span>
+          </div>
+          <span id="selectedFileSize" style="color: var(--text-muted); font-size: 0.85rem;">12.4 MB</span>
+        </div>
+
+        <div class="target-selector-row">
+          <select id="targetSelect">
+            <option value="">Select target format...</option>
+          </select>
+        </div>
+
+        <!-- Trimming & Bitrate Knobs for Audio/Video -->
+        <div class="advanced-settings" id="advSettings">
+          <div class="adv-title">
+            <span>✂️ Media Trimming (Optional)</span>
+            <span id="mediaDurationLabel" style="color: var(--text-muted); font-size: 0.8rem; font-weight: normal;">Duration: --:--</span>
+          </div>
+          
+          <div class="trim-grid">
+            <div class="trim-box">
+              <label>Start: <span id="startValLabel">00:00:00</span></label>
+              <input type="range" id="startRange" min="0" max="100" value="0" step="0.5">
+            </div>
+            <div class="trim-box">
+              <label>End: <span id="endValLabel">End of media</span></label>
+              <input type="range" id="endRange" min="0" max="100" value="100" step="0.5">
+            </div>
+          </div>
+
+          <div class="bitrate-row" id="bitrateSection">
+            <div class="adv-title" style="margin-top: 0.25rem;">
+              <span>🎛️ Audio Bitrate</span>
+              <span id="selectedBitrateLabel" style="color: #60a5fa; font-size: 0.8rem;">320 kbps (HQ)</span>
+            </div>
+            <div class="bitrate-pills">
+              <button type="button" class="bitrate-pill" data-kbps="64k">64k (Voice)</button>
+              <button type="button" class="bitrate-pill" data-kbps="96k">96k (Podcast)</button>
+              <button type="button" class="bitrate-pill" data-kbps="128k">128k (Standard)</button>
+              <button type="button" class="bitrate-pill" data-kbps="192k">192k (High)</button>
+              <button type="button" class="bitrate-pill" data-kbps="256k">256k (Very High)</button>
+              <button type="button" class="bitrate-pill active" data-kbps="320k">320k (Maximum)</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="options-row" for="removeBgCheck" id="removeBgOptionRow" style="display: none;">
+          <input type="checkbox" id="removeBgCheck">
+          <span style="font-size: 0.88rem; color: #e2e8f0; display: flex; align-items: center; gap: 0.4rem; flex: 1;">
+            <span>✨ Remove background & make transparent</span>
+          </span>
+          <span class="opt-hint">AI transparent cutout</span>
+        </label>
+
+        <label class="options-row" for="cropToContentCheck" id="cropToContentOptionRow" style="display: none;">
+          <input type="checkbox" id="cropToContentCheck" checked>
+          <span style="font-size: 0.88rem; color: #e2e8f0; display: flex; align-items: center; gap: 0.4rem; flex: 1;">
+            <span>✂️ Crop to content</span>
+          </span>
+          <span class="opt-hint">Trim empty borders & whitespace</span>
+        </label>
+
+        <label class="options-row" for="roundedCornersCheck" id="roundedCornersOptionRow" style="display: none;">
+          <input type="checkbox" id="roundedCornersCheck">
+          <span style="font-size: 0.88rem; color: #e2e8f0; display: flex; align-items: center; gap: 0.4rem; flex: 1;">
+            <span>🔘 Add rounded corners (50%)</span>
+          </span>
+          <span class="opt-hint" id="roundedCornersHint">Smooth pill/capsule curve</span>
+        </label>
+
+        <label class="options-row" for="deleteSourceCheck">
+          <input type="checkbox" id="deleteSourceCheck">
+          <span style="font-size: 0.88rem; color: #e2e8f0; display: flex; align-items: center; gap: 0.4rem; flex: 1;">
+            <span>🗑️ Delete source file upon conversion</span>
+          </span>
+          <span class="opt-hint">Moves original Mac file to Trash</span>
+        </label>
+
+        <button class="btn-convert" id="convertBtn">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Start Conversion
+        </button>
+      </div>
+    </div>
+
+    <div class="jobs-section" id="jobsSection" style="display: none;">
+      <div id="jobsList" style="display: flex; flex-direction: column; gap: 0.85rem;"></div>
+    </div>
+
+    <div class="network-badge">
+      <span>🔒 Local Tailnet Service:</span>
+      <code id="tailnetUrl">https://the-macsimal-computing-experience.taile72a68.ts.net:8091</code>
+    </div>
+  </div>
+
+  <!-- Mac file browser: pick a file directly on this Mac -->
+  <div class="modal-overlay" id="macBrowseModal" style="display: none;">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3>📂 Open from Mac</h3>
+        <button type="button" class="modal-close" id="macBrowseClose" aria-label="Close">✕</button>
+      </div>
+      <div class="browse-roots" id="browseRoots"></div>
+      <div class="browse-pathbar">
+        <button type="button" class="btn-up" id="browseUpBtn">↑ Up</button>
+        <code id="browsePathLabel">…</code>
+      </div>
+      <div class="browse-list" id="browseList"></div>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const configPanel = document.getElementById('configPanel');
+    const categoryBadge = document.getElementById('categoryBadge');
+    const selectedFileName = document.getElementById('selectedFileName');
+    const selectedFileSize = document.getElementById('selectedFileSize');
+    const targetSelect = document.getElementById('targetSelect');
+    const convertBtn = document.getElementById('convertBtn');
+    const jobsSection = document.getElementById('jobsSection');
+    const jobsList = document.getElementById('jobsList');
+    const tailnetUrlEl = document.getElementById('tailnetUrl');
+    const urlInput = document.getElementById('urlInput');
+    const urlAddBtn = document.getElementById('urlAddBtn');
+    const macOpenBtn = document.getElementById('macOpenBtn');
+    const macBrowseModal = document.getElementById('macBrowseModal');
+    const macBrowseClose = document.getElementById('macBrowseClose');
+    const browseRoots = document.getElementById('browseRoots');
+    const browseUpBtn = document.getElementById('browseUpBtn');
+    const browsePathLabel = document.getElementById('browsePathLabel');
+    const browseList = document.getElementById('browseList');
+
+    const advSettings = document.getElementById('advSettings');
+    const removeBgOptionRow = document.getElementById('removeBgOptionRow');
+    const removeBgCheck = document.getElementById('removeBgCheck');
+    const cropToContentOptionRow = document.getElementById('cropToContentOptionRow');
+    const cropToContentCheck = document.getElementById('cropToContentCheck');
+    const roundedCornersOptionRow = document.getElementById('roundedCornersOptionRow');
+    const roundedCornersCheck = document.getElementById('roundedCornersCheck');
+    const roundedCornersHint = document.getElementById('roundedCornersHint');
+    const mediaDurationLabel = document.getElementById('mediaDurationLabel');
+    const startRange = document.getElementById('startRange');
+    const endRange = document.getElementById('endRange');
+    const startValLabel = document.getElementById('startValLabel');
+    const endValLabel = document.getElementById('endValLabel');
+    const bitrateSection = document.getElementById('bitrateSection');
+    const selectedBitrateLabel = document.getElementById('selectedBitrateLabel');
+    const bitratePills = document.querySelectorAll('.bitrate-pill');
+
+    let currentFile = null;
+    // Set when the queued file came from /api/fetch-url instead of a
+    // local pick: the bytes already live on the server, so conversion
+    // references them by fetch_id rather than uploading again.
+    let currentRemote = null;
+    // Set when the queued file was picked directly on this Mac via
+    // /api/browse: conversion references it by path, and the finished
+    // output is saved back beside the original on the Mac.
+    let currentMac = null;
+    let fileDuration = 0;
+    let selectedBitrate = '320k';
+
+    // Unfiltered target list for the currently selected file, retained so
+    // the image edit-option exception below can restore the same-format
+    // option on toggle without refetching /api/targets.
+    let currentTargets = [];
+    let currentCategory = '';
+    let currentInputFormat = '';
+
+    // Andrew's rule (Dec 3, 2026): the output format must never be the
+    // same as the input format — a same-format "conversion" is pointless.
+    // Canonicalize both sides so spelling variants of one format
+    // (jpg/jpeg, tif/tiff, md/markdown, htm/html) count as the same format.
+    function canonicalFormat(ext) {
+      const e = (ext || '').toLowerCase().replace(/^\./, '');
+      return { jpeg: 'jpg', tif: 'tiff', markdown: 'md', htm: 'html' }[e] || e;
+    }
+
+    // Exception to the rule (Andrew, Dec 3, 2026): for IMAGES, if any edit
+    // option is checked — Remove background, Crop to content, or Rounded
+    // corners — a same-format save still does real work, so the
+    // same-format output IS allowed. "Delete source file" is NOT an edit
+    // option and never triggers this. Non-image categories have no edit
+    // options, so their filtering never changes.
+    function anyImageEditChecked() {
+      return removeBgCheck.checked || cropToContentCheck.checked ||
+        (!roundedCornersCheck.disabled && roundedCornersCheck.checked);
+    }
+
+    function refreshTargetOptions() {
+      const previousValue = targetSelect.value;
+      targetSelect.innerHTML = '';
+      if (!currentTargets || currentTargets.length === 0) return;
+      const allowSameFormat = currentCategory === 'image' && anyImageEditChecked();
+      const offered = allowSameFormat
+        ? currentTargets
+        : currentTargets.filter(t => canonicalFormat(t.ext) !== currentInputFormat);
+      // Edge case: never leave the list empty — if filtering would
+      // remove every option, keep the full list for this file.
+      const targetsToShow = offered.length > 0 ? offered : currentTargets;
+      targetsToShow.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.ext;
+        opt.textContent = `${t.label} • ${t.desc}`;
+        targetSelect.appendChild(opt);
+      });
+      // Preserve the user's pick if it survived the rebuild; if the
+      // same-format option disappeared while selected, land on the
+      // first remaining option instead.
+      if (previousValue && targetsToShow.some(t => t.ext === previousValue)) {
+        targetSelect.value = previousValue;
+      } else {
+        targetSelect.selectedIndex = 0;
+      }
+    }
+
+    // Re-evaluate the output-format list whenever an image edit option
+    // toggles: checking any edit restores the same-format option for
+    // images; unchecking all of them filters it back out.
+    [removeBgCheck, cropToContentCheck, roundedCornersCheck].forEach(cb =>
+      cb.addEventListener('change', refreshTargetOptions)
+    );
+
+    // Display the canonical Tailnet (HTTPS) address — the service is
+    // reached over the tailnet, not via whatever origin served the page.
+    tailnetUrlEl.textContent = 'https://the-macsimal-computing-experience.taile72a68.ts.net:8091';
+
+    // Bitrate pills selection
+    bitratePills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        bitratePills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        selectedBitrate = pill.dataset.kbps;
+        selectedBitrateLabel.textContent = `${pill.textContent}`;
+      });
+    });
+
+    // Trimming sliders
+    function formatTime(secs) {
+      if (!secs || isNaN(secs)) return '00:00:00';
+      const s = Math.floor(secs % 60);
+      const m = Math.floor((secs / 60) % 60);
+      const h = Math.floor(secs / 3600);
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    startRange.addEventListener('input', () => {
+      let val = parseFloat(startRange.value);
+      let endVal = parseFloat(endRange.value);
+      if (val >= endVal) {
+        val = Math.max(0, endVal - 0.5);
+        startRange.value = val;
+      }
+      startValLabel.textContent = formatTime(val);
+    });
+
+    endRange.addEventListener('input', () => {
+      let val = parseFloat(endRange.value);
+      let startVal = parseFloat(startRange.value);
+      if (val <= startVal) {
+        val = Math.min(fileDuration, startVal + 0.5);
+        endRange.value = val;
+      }
+      endValLabel.textContent = val >= fileDuration ? `End (${formatTime(fileDuration)})` : formatTime(val);
+    });
+
+    // Dropzone events
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        handleFileSelect(e.dataTransfer.files[0]);
+        return;
+      }
+      // A link dragged from another tab/window arrives as text/uri-list
+      // (or plain text), not as a file — route it through URL import.
+      let link = '';
+      const uriList = e.dataTransfer.getData('text/uri-list');
+      if (uriList) {
+        link = uriList.split('\n').map(s => s.trim()).find(s => s && !s.startsWith('#')) || '';
+      }
+      if (!link) {
+        const text = (e.dataTransfer.getData('text/plain') || '').trim();
+        if (/^https?:\/\/\S+$/i.test(text)) link = text;
+      }
+      if (link) addFromUrl(link);
+    });
+
+    // Add-from-URL: fetch the link server-side, then queue the saved
+    // file exactly like a local pick.
+    async function addFromUrl(rawUrl) {
+      const url = (rawUrl || '').trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) {
+        createFetchErrorCard(url, "That doesn't look like an http(s) link. Paste the full link, starting with https://");
+        return;
+      }
+      const originalLabel = urlAddBtn.innerHTML;
+      urlAddBtn.disabled = true;
+      urlAddBtn.innerHTML = '⏳ Fetching…';
+      try {
+        const res = await fetch('/api/fetch-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || `Fetch failed (HTTP ${res.status})`);
+        }
+        urlInput.value = '';
+        await handleFileSelect(null, data);
+      } catch (err) {
+        createFetchErrorCard(url, err.message || String(err));
+      } finally {
+        urlAddBtn.disabled = false;
+        urlAddBtn.innerHTML = originalLabel;
+      }
+    }
+
+    urlAddBtn.addEventListener('click', () => addFromUrl(urlInput.value));
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addFromUrl(urlInput.value);
+      }
+    });
+
+    // Open-from-Mac: browse folders on this Mac via /api/browse and
+    // pick a file in place. The server knows the real path, so the
+    // conversion can save its output back beside the original.
+    let browseParent = null;
+
+    async function openMacBrowser(path) {
+      macBrowseModal.style.display = 'flex';
+      browseList.innerHTML = '<div class="browse-empty">Loading…</div>';
+      try {
+        const qs = path ? `?path=${encodeURIComponent(path)}` : '';
+        const res = await fetch(`/api/browse${qs}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `Browse failed (HTTP ${res.status})`);
+        browseParent = data.parent;
+        browseUpBtn.disabled = !data.parent;
+        browsePathLabel.textContent = data.path;
+        browsePathLabel.title = data.path;
+        browseRoots.innerHTML = '';
+        (data.roots || []).forEach(r => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'browse-root';
+          b.textContent = r.label;
+          b.addEventListener('click', () => openMacBrowser(r.path));
+          browseRoots.appendChild(b);
+        });
+        browseList.innerHTML = '';
+        if (!data.entries || data.entries.length === 0) {
+          browseList.innerHTML = '<div class="browse-empty">Nothing convertible in this folder.</div>';
+        }
+        (data.entries || []).forEach(entry => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'browse-row';
+          row.innerHTML = entry.is_dir
+            ? `<span>📁</span><span class="browse-name">${escapeHtml(entry.name)}</span><span class="browse-size">›</span>`
+            : `<span>📄</span><span class="browse-name">${escapeHtml(entry.name)}</span><span class="browse-size">${formatBytes(entry.size || 0)}</span>`;
+          row.addEventListener('click', () => {
+            if (entry.is_dir) {
+              openMacBrowser(entry.path);
+            } else {
+              macBrowseModal.style.display = 'none';
+              handleFileSelect(null, null, { path: entry.path, name: entry.name, size: entry.size || 0 });
+            }
+          });
+          browseList.appendChild(row);
+        });
+      } catch (err) {
+        browseList.innerHTML = `<div class="browse-empty" style="color: var(--accent-danger);">${escapeHtml(err.message || String(err))}</div>`;
+      }
+    }
+
+    macOpenBtn.addEventListener('click', () => openMacBrowser(''));
+    macBrowseClose.addEventListener('click', () => { macBrowseModal.style.display = 'none'; });
+    macBrowseModal.addEventListener('click', (e) => {
+      if (e.target === macBrowseModal) macBrowseModal.style.display = 'none';
+    });
+    browseUpBtn.addEventListener('click', () => {
+      if (browseParent) openMacBrowser(browseParent);
+    });
+
+    // Fetch failures get a card in the queue list, styled like a
+    // failed job, so the reason is visible instead of silent.
+    function createFetchErrorCard(title, message) {
+      jobsSection.style.display = 'flex';
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      const shownTitle = title.length > 90 ? title.slice(0, 90) + '…' : title;
+      card.innerHTML = `
+        <div class="job-header">
+          <div class="job-title"><span>${escapeHtml(shownTitle)}</span></div>
+          <span class="status-badge status-error">Fetch Failed</span>
+        </div>
+        <div style="color: var(--accent-danger); font-size: 0.85rem;">${escapeHtml(message)}</div>
+      `;
+      jobsList.prepend(card);
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function checkAlreadyRounded(file, directUrl) {
+      return new Promise((resolve) => {
+        if (!directUrl && (!file || !file.type || !file.type.startsWith('image/'))) return resolve(false);
+        const img = new Image();
+        const url = directUrl || URL.createObjectURL(file);
+        img.onload = () => {
+          if (!directUrl) URL.revokeObjectURL(url);
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0);
+            const w = canvas.width;
+            const h = canvas.height;
+            if (w < 4 || h < 4) return resolve(false);
+            const tl = ctx.getImageData(0, 0, 1, 1).data[3];
+            const tr = ctx.getImageData(w - 1, 0, 1, 1).data[3];
+            const bl = ctx.getImageData(0, h - 1, 1, 1).data[3];
+            const br = ctx.getImageData(w - 1, h - 1, 1, 1).data[3];
+            const center = ctx.getImageData(Math.floor(w / 2), Math.floor(h / 2), 1, 1).data[3];
+            const isRounded = (tl < 15 && tr < 15 && bl < 15 && br < 15 && center > 15);
+            resolve(isRounded);
+          } catch (e) {
+            resolve(false);
+          }
+        };
+        img.onerror = () => {
+          if (!directUrl) URL.revokeObjectURL(url);
+          resolve(false);
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleFileSelect(file, remoteMeta = null, macMeta = null) {
+      // remoteMeta is the /api/fetch-url response for a URL-imported
+      // file; in that case there is no local File object and `file`
+      // is null — the server already holds the bytes.
+      // macMeta is a file picked on this Mac via /api/browse
+      // ({ path, name, size }); again no local File object — the
+      // server reads it by path, and serves it back via /api/mac-file
+      // for duration/corner probing.
+      currentFile = (remoteMeta || macMeta) ? null : file;
+      currentRemote = remoteMeta;
+      currentMac = macMeta;
+      const displayName = remoteMeta ? remoteMeta.filename : (macMeta ? macMeta.name : file.name);
+      const displaySize = remoteMeta ? (remoteMeta.size || 0) : (macMeta ? (macMeta.size || 0) : file.size);
+      const fetchedUrl = remoteMeta
+        ? `/api/fetched/${remoteMeta.fetch_id}`
+        : (macMeta ? `/api/mac-file?path=${encodeURIComponent(macMeta.path)}` : null);
+      selectedFileName.textContent = displayName;
+      selectedFileSize.textContent = formatBytes(displaySize);
+      fileDuration = 0;
+
+      try {
+        const res = await fetch(`/api/targets?filename=${encodeURIComponent(displayName)}`);
+        const data = await res.json();
+        
+        categoryBadge.textContent = data.category.toUpperCase();
+
+        // Retain the unfiltered targets for this file; the list itself is
+        // (re)built by refreshTargetOptions() once the option checkboxes
+        // below are set for this file's category.
+        currentTargets = data.targets || [];
+        currentCategory = data.category || '';
+        currentInputFormat = canonicalFormat(
+          data.input_ext || (displayName.includes('.') ? displayName.split('.').pop() : '')
+        );
+
+        // Show/Hide Audio Trimming & Bitrate knobs
+        if (data.category === 'video' || data.category === 'audio') {
+          advSettings.style.display = 'flex';
+          probeMediaDuration(file, data.category, fetchedUrl);
+        } else {
+          advSettings.style.display = 'none';
+        }
+
+        // Show/Hide Background Removal, Crop to Content & Rounded Corners for images
+        if (data.category === 'image') {
+          removeBgOptionRow.style.display = 'flex';
+          removeBgCheck.checked = false;
+
+          cropToContentOptionRow.style.display = 'flex';
+          cropToContentCheck.checked = true;
+
+          roundedCornersOptionRow.style.display = 'flex';
+          const alreadyRounded = await checkAlreadyRounded(file, fetchedUrl);
+          if (alreadyRounded) {
+            roundedCornersCheck.checked = false;
+            roundedCornersCheck.disabled = true;
+            roundedCornersOptionRow.style.opacity = '0.45';
+            roundedCornersOptionRow.style.cursor = 'not-allowed';
+            roundedCornersHint.textContent = 'Already rounded (disabled)';
+            roundedCornersHint.style.color = '#94a3b8';
+          } else {
+            roundedCornersCheck.checked = false;
+            roundedCornersCheck.disabled = false;
+            roundedCornersOptionRow.style.opacity = '1.0';
+            roundedCornersOptionRow.style.cursor = 'pointer';
+            roundedCornersHint.textContent = 'Smooth 50% pill curve';
+            roundedCornersHint.style.color = '';
+          }
+        } else {
+          removeBgOptionRow.style.display = 'none';
+          removeBgCheck.checked = false;
+          cropToContentOptionRow.style.display = 'none';
+          cropToContentCheck.checked = false;
+          roundedCornersOptionRow.style.display = 'none';
+          roundedCornersCheck.checked = false;
+        }
+
+        // Build the list now that this file's edit-option defaults are
+        // set (images default Crop to checked — Remove background is
+        // opt-in — so a same-format output starts out allowed for them).
+        refreshTargetOptions();
+        configPanel.style.display = 'block';
+      } catch (err) {
+        alert("Failed to analyze file formats: " + err);
+      }
+    }
+
+    function probeMediaDuration(file, category, directUrl) {
+      const url = directUrl || URL.createObjectURL(file);
+      const elem = document.createElement(category === 'video' ? 'video' : 'audio');
+      elem.preload = 'metadata';
+      elem.src = url;
+
+      elem.onloadedmetadata = () => {
+        fileDuration = elem.duration;
+        if (!directUrl) URL.revokeObjectURL(url);
+        
+        if (fileDuration && fileDuration > 0) {
+          mediaDurationLabel.textContent = `Duration: ${formatTime(fileDuration)}`;
+          startRange.max = fileDuration;
+          startRange.value = 0;
+          startValLabel.textContent = '00:00:00';
+          
+          endRange.max = fileDuration;
+          endRange.value = fileDuration;
+          endValLabel.textContent = `End (${formatTime(fileDuration)})`;
+        }
+      };
+      
+      elem.onerror = () => {
+        mediaDurationLabel.textContent = "Duration: Custom";
+        startRange.max = 3600;
+        endRange.max = 3600;
+      };
+    }
+
+    convertBtn.addEventListener('click', async () => {
+      if (!currentFile && !currentRemote && !currentMac) return;
+      const targetExt = targetSelect.value;
+      if (!targetExt) {
+        alert("Please select a target format.");
+        return;
+      }
+
+      const formData = new FormData();
+      if (currentMac) {
+        // Picked on this Mac: already on disk, reference it by path.
+        formData.append('source_path', currentMac.path);
+      } else if (currentRemote) {
+        // URL-imported file: already on the server, reference it.
+        formData.append('source_fetch_id', currentRemote.fetch_id);
+      } else {
+        formData.append('file', currentFile);
+      }
+      formData.append('target_ext', targetExt);
+
+      // Trimming
+      const start = parseFloat(startRange.value);
+      const end = parseFloat(endRange.value);
+      if (start > 0) formData.append('start_time', start);
+      if (end > 0 && (fileDuration ? end < fileDuration : true)) {
+        formData.append('end_time', end);
+      }
+
+      // Audio Bitrate
+      if (selectedBitrate) {
+        formData.append('audio_bitrate', selectedBitrate);
+      }
+
+      // Background removal (for images)
+      const removeBg = removeBgCheck.checked;
+      formData.append('remove_background', removeBg);
+
+      // Crop to content (for images)
+      const cropToContent = cropToContentCheck.checked;
+      formData.append('crop_to_content', cropToContent);
+
+      // Rounded corners (for images)
+      const roundedCorners = !roundedCornersCheck.disabled && roundedCornersCheck.checked;
+      formData.append('rounded_corners', roundedCorners);
+
+      // Delete source file upon conversion
+      const deleteSource = document.getElementById('deleteSourceCheck').checked;
+      formData.append('delete_source', deleteSource);
+
+      convertBtn.disabled = true;
+      convertBtn.innerHTML = `<span>Starting...</span>`;
+
+      try {
+        const res = await fetch('/api/convert', {
+          method: 'POST',
+          body: formData
+        });
+        const job = await res.json();
+        
+        // Reset dropzone
+        configPanel.style.display = 'none';
+        currentFile = null;
+        currentRemote = null;
+        currentMac = null;
+        fileInput.value = '';
+
+        jobsSection.style.display = 'flex';
+        createJobCard(job);
+      } catch (err) {
+        alert("Upload failed: " + err);
+      } finally {
+        convertBtn.disabled = false;
+        convertBtn.innerHTML = `
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Start Conversion
+        `;
+      }
+    });
+
+    function createJobCard(job) {
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      card.id = `job-${job.job_id}`;
+
+      card.innerHTML = `
+        <div class="job-header">
+          <div class="job-title">
+            <span>${escapeHtml(job.filename)}</span>
+            <span style="color: var(--text-muted); font-size: 0.85rem;">➔</span>
+            <span id="outname-${job.job_id}" title="Output filename">${escapeHtml(job.planned_output_filename || job.output_filename || '')}</span>
+            ${job.remove_background ? '<span style="font-size: 0.72rem; background: rgba(168, 85, 247, 0.2); color: #c084fc; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(168, 85, 247, 0.35); font-weight: 500; white-space: nowrap; flex: none;">✨ Transparent BG</span>' : ''}
+            ${job.crop_to_content ? '<span style="font-size: 0.72rem; background: rgba(34, 197, 94, 0.2); color: #86efac; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(34, 197, 94, 0.35); font-weight: 500; white-space: nowrap; flex: none;">✂️ Cropped</span>' : ''}
+            ${job.rounded_corners ? '<span style="font-size: 0.72rem; background: rgba(59, 130, 246, 0.2); color: #93c5fd; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(59, 130, 246, 0.35); font-weight: 500; white-space: nowrap; flex: none;">🔘 Rounded 50%</span>' : ''}
+          </div>
+          <span class="status-badge status-converting" id="badge-${job.job_id}">Converting</span>
+        </div>
+
+        <div class="progress-container">
+          <div class="progress-fill" id="progress-${job.job_id}" style="width: 0%;"></div>
+        </div>
+
+        <div class="job-stats" id="stats-${job.job_id}">
+          <div class="stat-item">Progress: <span class="stat-val" id="pct-${job.job_id}">0%</span></div>
+          <div class="stat-item">Speed: <span class="stat-val" id="spd-${job.job_id}">--</span></div>
+          <div class="stat-item" id="fpsItem-${job.job_id}" style="display: none;">FPS: <span class="stat-val" id="fps-${job.job_id}">--</span></div>
+          <div class="stat-item">Encoded: <span class="stat-val" id="time-${job.job_id}">00:00:00</span></div>
+        </div>
+
+        <div class="job-actions" id="actions-${job.job_id}">
+          <button class="btn-action btn-pause" id="btnPause-${job.job_id}" onclick="pauseJob('${job.job_id}')">
+            ⏸️ Pause
+          </button>
+          <button class="btn-action btn-resume" id="btnResume-${job.job_id}" style="display: none;" onclick="resumeJob('${job.job_id}')">
+            ▶️ Resume
+          </button>
+          <button class="btn-action btn-cancel" id="btnCancel-${job.job_id}" onclick="cancelJob('${job.job_id}')">
+            Cancel
+          </button>
+        </div>
+      `;
+
+      jobsList.prepend(card);
+      listenJobProgress(job.job_id);
+    }
+
+    // Per-job progress display state: `shown` chases the backend's real
+    // `target` value with light easing so stage changes glide instead of
+    // jumping, but it can never run ahead of what the backend reported.
+    const progressAnims = {};
+
+    function stepProgress(jobId) {
+      const anim = progressAnims[jobId];
+      if (!anim) return;
+      anim.raf = null;
+      const diff = anim.target - anim.shown;
+      if (Math.abs(diff) < 0.15) {
+        anim.shown = anim.target;
+      } else {
+        anim.shown += diff * 0.22;
+        anim.raf = requestAnimationFrame(() => stepProgress(jobId));
+      }
+      const fill = document.getElementById(`progress-${jobId}`);
+      const pctEl = document.getElementById(`pct-${jobId}`);
+      if (fill) fill.style.width = `${anim.shown}%`;
+      if (pctEl) pctEl.textContent = (anim.target >= 100 && anim.shown > 99.4)
+        ? '100%'
+        : `${Math.min(99, Math.floor(anim.shown))}%`;
+    }
+
+    // Finished jobs save themselves: Mac-picked files are written back
+    // beside their source by the server; everything else triggers an
+    // automatic browser download with the descriptive filename — no
+    // Download click, no filename prompt, no save picker.
+    const autoDownloadedJobs = new Set();
+
+    function triggerAutoDownload(job) {
+      if (!job.download_url || autoDownloadedJobs.has(job.job_id)) return;
+      autoDownloadedJobs.add(job.job_id);
+      const a = document.createElement('a');
+      a.href = job.download_url;
+      a.download = job.output_filename || '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function listenJobProgress(jobId) {
+      const evtSource = new EventSource(`/api/jobs/${jobId}/stream`);
+
+      evtSource.onmessage = (event) => {
+        const job = JSON.parse(event.data);
+        updateJobCard(job);
+
+        if (job.status === 'completed' || job.status === 'error' || job.status === 'cancelled') {
+          evtSource.close();
+        }
+      };
+
+      evtSource.onerror = () => {
+        evtSource.close();
+      };
+    }
+
+    function updateJobCard(job) {
+      const card = document.getElementById(`job-${job.job_id}`);
+      if (!card) return;
+
+      const badge = document.getElementById(`badge-${job.job_id}`);
+      const progress = document.getElementById(`progress-${job.job_id}`);
+      const pct = document.getElementById(`pct-${job.job_id}`);
+      const spd = document.getElementById(`spd-${job.job_id}`);
+      const fps = document.getElementById(`fps-${job.job_id}`);
+      const timeEl = document.getElementById(`time-${job.job_id}`);
+      const outname = document.getElementById(`outname-${job.job_id}`);
+      const btnPause = document.getElementById(`btnPause-${job.job_id}`);
+      const btnResume = document.getElementById(`btnResume-${job.job_id}`);
+      const btnCancel = document.getElementById(`btnCancel-${job.job_id}`);
+      const actions = document.getElementById(`actions-${job.job_id}`);
+
+      // Update progress: the displayed value eases toward the latest real
+      // value reported by the backend — never ahead of it — and 100% is
+      // only ever shown once the job has actually completed.
+      const anim = progressAnims[job.job_id] || (progressAnims[job.job_id] = { shown: 0, target: 0, raf: null });
+      anim.target = job.status === 'completed' ? 100 : Math.min(job.progress || 0, 99);
+      if (anim.shown > anim.target) anim.shown = anim.target;
+      if (!anim.raf) anim.raf = requestAnimationFrame(() => stepProgress(job.job_id));
+      if (job.speed) spd.textContent = job.speed;
+      // FPS is an ffmpeg video-encode metric: it only ever populates
+      // on video jobs, so the stat item stays hidden until a payload
+      // actually reports fps > 0. Once revealed it stays revealed for
+      // that job (no flicker if a later tick reports 0).
+      if (job.fps) {
+        const fpsItem = document.getElementById(`fpsItem-${job.job_id}`);
+        if (fpsItem) fpsItem.style.display = '';
+        fps.textContent = Math.round(job.fps);
+      }
+      if (job.time_encoded) timeEl.textContent = job.time_encoded;
+
+      // The output filename, resolved up front by the server: shown
+      // from the card's first paint, updated in place if the final
+      // descriptive name lands mid-run, and at completion it is the
+      // exact name the file was saved with.
+      if (outname) {
+        const shownName = job.status === 'completed'
+          ? (job.output_filename || '')
+          : (job.planned_output_filename || job.output_filename || '');
+        if (shownName && outname.textContent !== shownName) outname.textContent = shownName;
+      }
+
+      if (job.status === 'paused') {
+        card.classList.add('paused');
+        badge.className = 'status-badge status-paused';
+        badge.textContent = 'Paused (Lid-Safe)';
+        btnPause.style.display = 'none';
+        btnResume.style.display = 'inline-flex';
+      } else if (job.status === 'converting') {
+        card.classList.remove('paused');
+        badge.className = 'status-badge status-converting';
+        badge.textContent = 'Converting';
+        btnPause.style.display = 'inline-flex';
+        btnResume.style.display = 'none';
+      } else if (job.status === 'completed') {
+        card.classList.remove('paused');
+        badge.className = 'status-badge status-completed';
+        badge.textContent = 'Completed';
+
+        if (job.saved_path) {
+          // Mac-picked source: the server already wrote the output
+          // beside the original — nothing to download.
+          actions.innerHTML = `
+            <span style="color: #34d399; font-size: 0.85rem;">✓ Saved as <strong>${escapeHtml(job.saved_filename || job.output_filename)}</strong> in ${escapeHtml(job.saved_dir || 'the source folder')}</span>
+          `;
+        } else {
+          actions.innerHTML = `
+            <span style="color: #34d399; font-size: 0.85rem;">✓ Saved as <strong>${escapeHtml(job.output_filename)}</strong> — downloaded automatically</span>
+            <a class="btn-action" href="${job.download_url}" download="${escapeHtml(job.output_filename)}" style="text-decoration: none;">Save a copy</a>
+          `;
+          triggerAutoDownload(job);
+        }
+      } else if (job.status === 'error') {
+        card.classList.remove('paused');
+        badge.className = 'status-badge status-error';
+        badge.textContent = 'Failed';
+        actions.innerHTML = `<span style="color: var(--accent-danger); font-size: 0.85rem;">${escapeHtml(job.error_message || 'Conversion error')}</span>`;
+      } else if (job.status === 'cancelled') {
+        card.classList.remove('paused');
+        badge.className = 'status-badge status-error';
+        badge.textContent = 'Cancelled';
+        actions.innerHTML = `<span style="color: var(--text-muted); font-size: 0.85rem;">Cancelled by user</span>`;
+      }
+    }
+
+    async function pauseJob(jobId) {
+      await fetch(`/api/jobs/${jobId}/pause`, { method: 'POST' });
+    }
+
+    async function resumeJob(jobId) {
+      await fetch(`/api/jobs/${jobId}/resume`, { method: 'POST' });
+    }
+
+    async function cancelJob(jobId) {
+      // One click, no confirmation dialog — Cancel just cancels.
+      await fetch(`/api/jobs/${jobId}/cancel`, { method: 'POST' });
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, function(m) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        }[m];
+      });
+    }
+  </script>
+</body>
+</html>
